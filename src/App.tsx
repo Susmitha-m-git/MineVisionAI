@@ -21,16 +21,38 @@ import FleetCoordination from './components/FleetCoordination';
 import OptimizationDashboard from './components/OptimizationDashboard';
 import SimulationModule from "./components/SimulationModule";
 
+
+
 type ActiveModule = 'navigation' | 'mineral' | 'structural' | 'safety' | 'fleet' | 'optimization' | 'simulation';
 
 function App() {
   const [activeModule, setActiveModule] = useState<ActiveModule>('navigation');
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [cameraActive, setCameraActive] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // start/stop webcam when cameraActive changes
+useEffect(() => {
+  const videoElement = document.getElementById('liveVideo') as HTMLVideoElement | null;
+  if (cameraActive && videoElement) {
+    navigator.mediaDevices
+      .getUserMedia({ video: true })
+      .then((stream) => {
+        videoElement.srcObject = stream;
+      })
+      .catch((err) => console.error('Camera error:', err));
+  } else if (videoElement && videoElement.srcObject) {
+    (videoElement.srcObject as MediaStream)
+      .getTracks()
+      .forEach((track) => track.stop());
+    videoElement.srcObject = null;
+  }
+}, [cameraActive]);
+
 
   const modules = [
     { id: 'navigation', name: 'Navigation & SLAM', icon: Navigation, color: 'text-blue-400' },
@@ -45,7 +67,7 @@ function App() {
   const renderActiveModule = () => {
     switch (activeModule) {
       case 'navigation': return <NavigationSystem />;
-      case 'mineral': return <MineralDetection />;
+      case 'mineral': return <MineralDetection cameraActive={cameraActive}/>;
       case 'structural': return <StructuralMonitoring />;
       case 'safety': return <SafetyHazards />;
       case 'fleet': return <FleetCoordination />;
@@ -54,6 +76,15 @@ function App() {
       default: return <NavigationSystem />;
     }
   };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const file = event.target.files?.[0];
+  if (file) {
+    console.log('Uploaded file:', file);
+    // You can pass it to your MineralDetection component or do preview here
+  }
+};
+
 
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
@@ -84,6 +115,16 @@ function App() {
             </div>
           </div>
         </div>
+        <div
+  onClick={() => setCameraActive((prev) => !prev)}
+  className="flex items-center space-x-2 text-sm cursor-pointer"
+>
+  <Activity className={`w-4 h-4 ${cameraActive ? 'text-green-400' : 'text-gray-400'}`} />
+  <span className={cameraActive ? 'text-green-400' : 'text-gray-300'}>
+    {cameraActive ? 'Camera Active' : 'Activate Camera'}
+  </span>
+</div>
+
       </header>
 
       <div className="flex h-[calc(100vh-80px)]">

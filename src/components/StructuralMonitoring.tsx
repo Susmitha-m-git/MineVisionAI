@@ -22,6 +22,7 @@ interface CrackDetection {
 }
 
 const StructuralMonitoring: React.FC = () => {
+  const [cameraActive, setCameraActive] = useState(false);
   const [readings, setReadings] = useState<StructuralReading[]>([
     { id: 'S001', location: 'Tunnel A - Support 12', type: 'stress', value: 85, threshold: 100, status: 'warning', lastUpdated: new Date() },
     { id: 'S002', location: 'Main Shaft - Level 2', type: 'displacement', value: 2.3, threshold: 5.0, status: 'safe', lastUpdated: new Date() },
@@ -52,6 +53,24 @@ const StructuralMonitoring: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  // Camera activation effect
+  useEffect(() => {
+    const videoElement = document.getElementById('structuralVideo') as HTMLVideoElement | null;
+    if (cameraActive && videoElement) {
+      navigator.mediaDevices
+        .getUserMedia({ video: true })
+        .then((stream) => {
+          videoElement.srcObject = stream;
+        })
+        .catch((err) => console.error('Camera error:', err));
+    } else if (videoElement && videoElement.srcObject) {
+      (videoElement.srcObject as MediaStream)
+        .getTracks()
+        .forEach((track) => track.stop());
+      videoElement.srcObject = null;
+    }
+  }, [cameraActive]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -109,46 +128,99 @@ const StructuralMonitoring: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Computer Vision Analysis</h3>
               <div className="flex items-center space-x-2">
-                <Camera className="w-4 h-4 text-blue-400" />
-                <span className="text-sm text-blue-400">8 Cameras</span>
+                <button
+                  onClick={() => setCameraActive(!cameraActive)}
+                  className="flex items-center space-x-2 hover:bg-gray-700 p-1 rounded cursor-pointer"
+                >
+                  <Camera className={`w-4 h-4 ${cameraActive ? 'text-green-400' : 'text-blue-400'}`} />
+                  <span className={`text-sm ${cameraActive ? 'text-green-400' : 'text-blue-400'}`}>
+                    {cameraActive ? 'Live Camera' : '8 Cameras'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
           <div className="p-4 h-80 relative bg-gray-900 overflow-hidden">
-            {/* Simulated structural analysis view */}
-            <div className="absolute inset-0 bg-gradient-to-b from-gray-800 to-gray-900">
-              {/* Wall structure */}
-              <div className="absolute inset-4 border-2 border-gray-600 rounded-lg">
-                {/* Support beams */}
-                <div className="absolute top-0 left-1/4 w-1 h-full bg-gray-500"></div>
-                <div className="absolute top-0 left-2/4 w-1 h-full bg-gray-500"></div>
-                <div className="absolute top-0 left-3/4 w-1 h-full bg-gray-500"></div>
+            {cameraActive ? (
+              <div className="relative w-full h-full">
+                {/* Live Camera Feed */}
+                <video
+                  id="structuralVideo"
+                  autoPlay
+                  muted
+                  className="w-full h-full object-cover rounded"
+                />
                 
-                {/* Horizontal supports */}
-                <div className="absolute top-1/4 left-0 w-full h-1 bg-gray-500"></div>
-                <div className="absolute top-2/4 left-0 w-full h-1 bg-gray-500"></div>
-                <div className="absolute top-3/4 left-0 w-full h-1 bg-gray-500"></div>
-
-                {/* Crack overlays */}
-                <div className="absolute top-1/3 left-1/3 w-16 h-0.5 bg-red-400 transform rotate-12"></div>
-                <div className="absolute top-2/3 left-1/2 w-24 h-0.5 bg-yellow-400 transform -rotate-6"></div>
-                <div className="absolute top-1/2 left-1/4 w-12 h-0.5 bg-orange-400 transform rotate-45"></div>
-
-                {/* Stress indicators */}
-                {[...Array(6)].map((_, i) => (
-                  <div
-                    key={i}
-                    className={`absolute w-2 h-2 rounded-full ${
-                      i < 2 ? 'bg-red-400' : i < 4 ? 'bg-yellow-400' : 'bg-green-400'
-                    } animate-pulse`}
-                    style={{
-                      left: `${20 + (i % 3) * 30}%`,
-                      top: `${20 + Math.floor(i / 3) * 50}%`,
-                    }}
-                  />
-                ))}
+                {/* Transparent 16-dimensional overlay grid */}
+                <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 gap-0">
+                  {[...Array(16)].map((_, i) => {
+                    const stressLevel = Math.random();
+                    const getOverlayStyle = () => {
+                      if (stressLevel > 0.7) return 'border-red-400 bg-red-400/20'; // Critical
+                      if (stressLevel > 0.4) return 'border-yellow-400 bg-yellow-400/20'; // Warning
+                      return 'border-green-400 bg-green-400/20'; // Normal
+                    };
+                    const getStressLabel = () => {
+                      if (stressLevel > 0.7) return 'Critical';
+                      if (stressLevel > 0.4) return 'Warning';
+                      return 'Normal';
+                    };
+                    
+                    return (
+                      <div
+                        key={i}
+                        className={`${getOverlayStyle()} border-2 border-dashed flex flex-col items-center justify-center text-xs font-semibold relative`}
+                        style={{ borderStyle: 'dashed' }}
+                      >
+                        <div className="text-center text-white bg-black/50 px-1 rounded">
+                          <div className="text-[10px]">{i + 1}</div>
+                          <div className="text-[8px]">{getStressLabel()}</div>
+                        </div>
+                        {/* Animated pulse for critical zones */}
+                        {stressLevel > 0.7 && (
+                          <div className="absolute inset-0 bg-red-400/30 animate-pulse"></div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : (
+              /* Simulated structural analysis view */
+              <div className="absolute inset-0 bg-gradient-to-b from-gray-800 to-gray-900">
+                {/* Wall structure */}
+                <div className="absolute inset-4 border-2 border-gray-600 rounded-lg">
+                  {/* Support beams */}
+                  <div className="absolute top-0 left-1/4 w-1 h-full bg-gray-500"></div>
+                  <div className="absolute top-0 left-2/4 w-1 h-full bg-gray-500"></div>
+                  <div className="absolute top-0 left-3/4 w-1 h-full bg-gray-500"></div>
+                  
+                  {/* Horizontal supports */}
+                  <div className="absolute top-1/4 left-0 w-full h-1 bg-gray-500"></div>
+                  <div className="absolute top-2/4 left-0 w-full h-1 bg-gray-500"></div>
+                  <div className="absolute top-3/4 left-0 w-full h-1 bg-gray-500"></div>
+
+                  {/* Crack overlays */}
+                  <div className="absolute top-1/3 left-1/3 w-16 h-0.5 bg-red-400 transform rotate-12"></div>
+                  <div className="absolute top-2/3 left-1/2 w-24 h-0.5 bg-yellow-400 transform -rotate-6"></div>
+                  <div className="absolute top-1/2 left-1/4 w-12 h-0.5 bg-orange-400 transform rotate-45"></div>
+
+                  {/* Stress indicators */}
+                  {[...Array(6)].map((_, i) => (
+                    <div
+                      key={i}
+                      className={`absolute w-2 h-2 rounded-full ${
+                        i < 2 ? 'bg-red-400' : i < 4 ? 'bg-yellow-400' : 'bg-green-400'
+                      } animate-pulse`}
+                      style={{
+                        left: `${20 + (i % 3) * 30}%`,
+                        top: `${20 + Math.floor(i / 3) * 50}%`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Legend */}
             <div className="absolute bottom-2 left-2 space-y-1 text-xs">

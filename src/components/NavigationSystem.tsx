@@ -101,68 +101,174 @@ const NavigationSystem: React.FC = () => {
         {/* 3D Tunnel Visualization */}
         <div className="col-span-2 bg-gray-800 rounded-lg border border-gray-700">
           <div className="p-4 border-b border-gray-700">
-            <h3 className="text-lg font-semibold text-white">3D Tunnel Mapping</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">3D Tunnel Mapping</h3>
+              <div className="flex items-center space-x-2 text-sm">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-green-400">Live SLAM</span>
+              </div>
+            </div>
           </div>
           <div className="p-6 h-96 relative bg-gray-900 rounded-b-lg overflow-hidden">
-            {/* Simulated 3D tunnel view */}
+            {/* 3D Tunnel Mapping Visualization */}
             <div className="absolute inset-0 bg-gradient-to-b from-gray-800 via-gray-900 to-black">
-              {/* Grid lines for depth effect */}
-              <div className="absolute inset-0 opacity-20">
-                {[...Array(20)].map((_, i) => (
+              {/* Main tunnel structure - perspective view */}
+              <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 300">
+                {/* Main tunnel shaft */}
+                <path
+                  d="M50 150 Q200 100 350 150 Q200 200 50 150 Z"
+                  fill="none"
+                  stroke="#3B82F6"
+                  strokeWidth="2"
+                  opacity="0.6"
+                />
+                
+                {/* Side tunnels */}
+                <path
+                  d="M100 120 L150 80 L200 120"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="1.5"
+                  opacity="0.8"
+                />
+                <path
+                  d="M100 180 L150 220 L200 180"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="1.5"
+                  opacity="0.8"
+                />
+                
+                {/* Cross tunnels */}
+                <path
+                  d="M200 100 Q250 150 200 200"
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth="1.5"
+                  opacity="0.7"
+                />
+                
+                {/* Depth levels */}
+                <ellipse cx="200" cy="150" rx="80" ry="30" fill="none" stroke="#6366F1" strokeWidth="1" opacity="0.4" />
+                <ellipse cx="200" cy="150" rx="60" ry="20" fill="none" stroke="#6366F1" strokeWidth="1" opacity="0.6" />
+                <ellipse cx="200" cy="150" rx="40" ry="10" fill="none" stroke="#6366F1" strokeWidth="1" opacity="0.8" />
+                
+                {/* Support structures */}
+                {[...Array(6)].map((_, i) => (
+                  <g key={i}>
+                    <line
+                      x1={80 + i * 40}
+                      y1={130}
+                      x2={80 + i * 40}
+                      y2={170}
+                      stroke="#6B7280"
+                      strokeWidth="2"
+                      opacity="0.5"
+                    />
+                    <circle
+                      cx={80 + i * 40}
+                      cy={150}
+                      r="3"
+                      fill="#EF4444"
+                      opacity="0.7"
+                    />
+                  </g>
+                ))}
+                
+                {/* Vehicle position */}
+                <circle
+                  cx={200 + Math.sin(animationOffset * 0.1) * 30}
+                  cy={150 + Math.cos(animationOffset * 0.1) * 10}
+                  r="4"
+                  fill="#10B981"
+                  className="animate-pulse"
+                >
+                  <animate attributeName="r" values="4;6;4" dur="2s" repeatCount="indefinite" />
+                </circle>
+                
+                {/* Mapped areas */}
+                <path
+                  d="M50 150 Q120 130 200 150"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="3"
+                  opacity="0.8"
+                  strokeDasharray="5,5"
+                />
+                <path
+                  d="M200 150 Q280 130 350 150"
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth="3"
+                  opacity="0.6"
+                  strokeDasharray="10,5"
+                />
+                
+                {/* Sensor points */}
+                {[...Array(12)].map((_, i) => {
+                  const angle = (i * 30) * Math.PI / 180;
+                  const radius = 60 + (i % 3) * 20;
+                  return (
+                    <circle
+                      key={i}
+                      cx={200 + Math.cos(angle) * radius}
+                      cy={150 + Math.sin(angle) * radius * 0.3}
+                      r="2"
+                      fill="#FBBF24"
+                      opacity="0.8"
+                      className="animate-pulse"
+                    />
+                  );
+                })}
+              </svg>
+              
+              {/* 3D Grid overlay */}
+              <div className="absolute inset-0 opacity-10">
+                {[...Array(15)].map((_, i) => (
                   <div
                     key={i}
-                    className="absolute border-gray-600 border-t"
+                    className="absolute border-gray-400 border-t"
                     style={{
-                      top: `${5 + i * 4.5}%`,
-                      left: `${10 + i * 2}%`,
-                      right: `${10 + i * 2}%`,
+                      top: `${10 + i * 5}%`,
+                      left: `${5 + i * 1.5}%`,
+                      right: `${5 + i * 1.5}%`,
+                      transform: `perspective(500px) rotateX(${i * 2}deg)`,
                     }}
                   />
                 ))}
               </div>
-              
-              {/* Tunnel walls */}
-              <div className="absolute top-1/4 left-1/4 right-1/4 bottom-1/4 border-2 border-blue-400/30 rounded-lg">
-                <div className="absolute inset-2 border border-blue-400/20 rounded-lg"></div>
-              </div>
-
-              {/* Vehicle position indicator */}
-              <div 
-                className="absolute w-3 h-3 bg-green-400 rounded-full animate-pulse"
-                style={{ 
-                  left: `${45 + Math.sin(animationOffset * 0.1) * 10}%`, 
-                  top: `${45 + Math.cos(animationOffset * 0.1) * 5}%` 
-                }}
-              >
-                <div className="absolute inset-0 bg-green-400 rounded-full animate-ping"></div>
-              </div>
-
-              {/* Reference points */}
-              {[...Array(8)].map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute w-1 h-1 bg-yellow-400 rounded-full"
-                  style={{
-                    left: `${20 + (i % 4) * 20}%`,
-                    top: `${30 + Math.floor(i / 4) * 40}%`,
-                  }}
-                />
-              ))}
             </div>
             
-            {/* Legend */}
-            <div className="absolute bottom-4 left-4 space-y-2">
-              <div className="flex items-center space-x-2 text-xs">
-                <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                <span className="text-gray-300">Current Position</span>
+            {/* Enhanced Legend */}
+            <div className="absolute bottom-4 left-4 space-y-1 text-xs">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-gray-300">Vehicle Position</span>
               </div>
-              <div className="flex items-center space-x-2 text-xs">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-0.5 bg-green-400"></div>
+                <span className="text-gray-300">Mapped Tunnels</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-0.5 bg-yellow-400" style={{borderStyle: 'dashed'}}></div>
+                <span className="text-gray-300">Partial Mapping</span>
+              </div>
+              <div className="flex items-center space-x-2">
                 <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                <span className="text-gray-300">Reference Points</span>
+                <span className="text-gray-300">Sensor Points</span>
               </div>
-              <div className="flex items-center space-x-2 text-xs">
-                <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                <span className="text-gray-300">Tunnel Boundary</span>
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                <span className="text-gray-300">Support Beams</span>
+              </div>
+            </div>
+            
+            {/* 3D Controls */}
+            <div className="absolute top-4 right-4 space-y-2">
+              <div className="bg-black/50 rounded-lg p-2 text-xs text-gray-300">
+                <div>View: Perspective</div>
+                <div>Depth: {currentPosition.z.toFixed(1)}m</div>
+                <div>Scale: 1:100</div>
               </div>
             </div>
           </div>

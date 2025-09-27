@@ -1,0 +1,3 @@
+@echo off
+echo Starting Node.js backend on port 4000...
+node index.js

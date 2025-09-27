@@ -1,0 +1,29 @@
+# docker-compose.yml
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      - YOLO_MODEL_PATH=yolov8n.pt
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server/app/samples:/app/server/app/samples:ro
+    restart: unless-stopped
+
+  # Optional: run the existing frontend in dev mode without changing its files
+  # frontend:
+  #   image: node:18
+  #   working_dir: /workspace
+  #   command: bash -lc "npm ci || npm install && npm run dev -- --host 0.0.0.0"
+  #   volumes:
+  #     - ./:/workspace
+  #   ports:
+  #     - "5173:5173"
+  #   environment:
+  #     - VITE_API_URL=http://localhost:8000
+  #   depends_on:
+  #     - backend
+
+

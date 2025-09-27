@@ -63,7 +63,7 @@ const FleetCoordination: React.FC = () => {
         }
       })));
 
-      // Update task progress
+
       setTasks(prev => prev.map(task => ({
         ...task,
         progress: task.status === 'in_progress' 
